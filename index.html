@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Хуримтлалын Хувийн Сан</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #13161d;
+  --surface2: #1a1e28;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e8eaf0;
+  --text2: #8a8fa8;
+  --text3: #555a72;
+  --blue: #4f8ef7;
+  --blue-dim: rgba(79,142,247,0.12);
+  --green: #34d48a;
+  --green-dim: rgba(52,212,138,0.12);
+  --amber: #f5a623;
+  --amber-dim: rgba(245,166,35,0.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 15px; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+/* ── Top bar ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: rgba(13,15,20,0.9);
+  backdrop-filter: blur(12px);
+  z-index: 100;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+}
+.logo-icon {
+  width: 32px; height: 32px;
+  background: var(--blue);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.topbar-right {
+  font-size: 0.8rem;
+  color: var(--text3);
+  font-family: 'DM Mono', monospace;
+}
+
+/* ── Upload screen ── */
+.upload-screen {
+  min-height: calc(100vh - 57px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+.upload-hero {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+.upload-hero h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, #e8eaf0 0%, #8a8fa8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.upload-hero p {
+  color: var(--text2);
+  font-size: 0.9rem;
+}
+.upload-box {
+  width: 100%;
+  max-width: 480px;
+  border: 1.5px dashed var(--border2);
+  border-radius: var(--radius);
+  padding: 3rem 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--surface);
+}
+.upload-box:hover, .upload-box.drag {
+  border-color: var(--blue);
+  background: var(--blue-dim);
+}
+.upload-box-icon {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+.upload-box h3 {
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin-bottom: 0.4rem;
+}
+.upload-box p {
+  font-size: 0.8rem;
+  color: var(--text3);
+}
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 1.25rem;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 1.4rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  transition: opacity 0.15s;
+}
+.btn-primary:hover { opacity: 0.85; }
+.err-msg {
+  color: #f56565;
+  font-size: 0.8rem;
+  margin-top: 0.75rem;
+  min-height: 20px;
+}
+.template-hint {
+  margin-top: 2rem;
+  font-size: 0.8rem;
+  color: var(--text3);
+  text-align: center;
+}
+.template-hint a {
+  color: var(--blue);
+  text-decoration: none;
+  font-weight: 500;
+}
+.template-hint a:hover { text-decoration: underline; }
+
+/* ── Dashboard ── */
+.dashboard { display: none; padding: 2rem; max-width: 1100px; margin: 0 auto; }
+.dash-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1.75rem;
+  gap: 1rem;
+}
+.emp-name { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.02em; }
+.emp-sub { font-size: 0.8rem; color: var(--text2); margin-top: 4px; font-family: 'DM Mono', monospace; }
+.total-block { text-align: right; }
+.total-lbl { font-size: 0.72rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+.total-val { font-size: 2rem; font-weight: 600; letter-spacing: -0.03em; }
+.total-gain { font-size: 0.82rem; color: var(--green); margin-top: 3px; }
+
+.btn-reset {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: transparent; border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 0.4rem 0.9rem;
+  font-size: 0.78rem; color: var(--text2); cursor: pointer;
+  font-family: 'DM Sans', sans-serif; transition: all 0.15s;
+  margin-bottom: 1.5rem;
+}
+.btn-reset:hover { border-color: var(--blue); color: var(--blue); }
+
+/* ── Metric grid ── */
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 1.25rem; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.mc {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.25rem;
+}
+.mc-lbl { font-size: 0.72rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+.mc-val { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+.mc-sub { font-size: 0.75rem; color: var(--text3); margin-top: 4px; font-family: 'DM Mono', monospace; }
+.pos { color: var(--green); }
+.amb { color: var(--amber); }
+
+/* ── Card ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+.card-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text2);
+  margin-bottom: 1.1rem;
+}
+
+/* ── Contrib rows ── */
+.crow {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.crow:last-child { border-bottom: none; }
+.cdot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.cinfo { flex: 1; }
+.cname { font-size: 0.88rem; font-weight: 500; }
+.cdesc { font-size: 0.75rem; color: var(--text3); margin-top: 2px; }
+.camt { text-align: right; }
+.cmain { font-size: 0.95rem; font-weight: 600; font-family: 'DM Mono', monospace; }
+.cpct { font-size: 0.72rem; color: var(--text3); margin-top: 2px; }
+
+/* ── Stack bar ── */
+.stacked {
+  display: flex; height: 8px;
+  border-radius: 4px; overflow: hidden; gap: 2px;
+  margin: 1rem 0 6px;
+}
+.stacked div { height: 100%; }
+.stack-legend {
+  display: flex; gap: 16px; flex-wrap: wrap;
+}
+.stack-legend span {
+  font-size: 0.75rem; color: var(--text2);
+  display: flex; align-items: center; gap: 5px;
+}
+.stack-legend i {
+  width: 8px; height: 8px; border-radius: 50%;
+  display: inline-block; flex-shrink: 0;
+}
+
+/* ── Chart ── */
+.chart-wrap { position: relative; height: 200px; }
+
+/* ── Hist list ── */
+.hist-list { max-height: 220px; overflow-y: auto; }
+.hist-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+.hist-row:last-child { border-bottom: none; }
+.hist-label { color: var(--text2); font-family: 'DM Mono', monospace; }
+.hist-vals { display: flex; gap: 12px; align-items: center; }
+.hist-total { font-weight: 600; font-family: 'DM Mono', monospace; }
+
+/* ── Table ── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+th {
+  text-align: left;
+  font-size: 0.7rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--text3);
+  padding: 0 8px 10px 0;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+th.r, td.r { text-align: right; padding-left: 8px; }
+td {
+  padding: 9px 8px 9px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* ── Responsive ── */
+@media (max-width: 700px) {
+  .grid4 { grid-template-columns: 1fr 1fr; }
+  .grid2 { grid-template-columns: 1fr; }
+  .dash-header { flex-direction: column; }
+  .total-block { text-align: left; }
+  .total-val { font-size: 1.5rem; }
+  .dashboard { padding: 1rem; }
+  .topbar { padding: 0.75rem 1rem; }
+}
+@media (max-width: 420px) {
+  .grid4 { grid-template-columns: 1fr; }
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🏦</div>
+    Хуримтлалын Хувийн Сан
+  </div>
+  <div class="topbar-right" id="topDate"></div>
+</div>
+
+<!-- Upload screen -->
+<div class="upload-screen" id="uploadScreen">
+  <div class="upload-hero">
+    <h1>Өөрийн хуримтлалаа харах</h1>
+    <p>Excel бүртгэлийн файлаа оруулснаар таны хуримтлалын дашборд автоматаар нээгдэнэ</p>
+  </div>
+
+  <div class="upload-box" id="uploadBox" onclick="document.getElementById('fileInput').click()">
+    <span class="upload-box-icon">📂</span>
+    <h3>Excel файл оруулах</h3>
+    <p>hurimtlal_template.xlsx файлыг энд чирч тавих</p>
+    <button class="btn-primary" onclick="event.stopPropagation();document.getElementById('fileInput').click()">
+      ↑ Файл сонгох
+    </button>
+    <div class="err-msg" id="errMsg"></div>
+  </div>
+  <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none">
+
+  <div class="template-hint">
+    Файл байхгүй юу? &nbsp;
+    <a href="hurimtlal_template.xlsx" download>Template татаж авах →</a>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div class="dashboard" id="dashboard">
+  <div class="dash-header">
+    <div>
+      <div class="emp-name" id="dName">—</div>
+      <div class="emp-sub" id="dSub">—</div>
+    </div>
+    <div class="total-block">
+      <div class="total-lbl">Нийт хуримтлал</div>
+      <div class="total-val" id="dTotal">—</div>
+      <div class="total-gain" id="dGain">—</div>
+    </div>
+  </div>
+
+  <button class="btn-reset" onclick="resetDash()">↩ Өөр файл оруулах</button>
+
+  <!-- Metrics -->
+  <div class="grid4">
+    <div class="mc">
+      <div class="mc-lbl">Ажилтны оруулсан</div>
+      <div class="mc-val" id="mEmp">—</div>
+      <div class="mc-sub" id="mEmpSub">—</div>
+    </div>
+    <div class="mc">
+      <div class="mc-lbl">Ажил олгогчийн оруулсан</div>
+      <div class="mc-val" id="mEr">—</div>
+      <div class="mc-sub" id="mErSub">—</div>
+    </div>
+    <div class="mc">
+      <div class="mc-lbl">Нийт өгөөж</div>
+      <div class="mc-val pos" id="mGain">—</div>
+      <div class="mc-sub" id="mGainSub">—</div>
+    </div>
+    <div class="mc">
+      <div class="mc-lbl">Хуримтлалын хугацаа</div>
+      <div class="mc-val" id="mDur">—</div>
+      <div class="mc-sub">2026.07.01-ээс</div>
+    </div>
+  </div>
+
+  <!-- Breakdown -->
+  <div class="card">
+    <div class="card-title">Хөрөнгө оруулалтын задаргаа</div>
+    <div class="crow">
+      <div class="cdot" style="background:#4f8ef7"></div>
+      <div class="cinfo">
+        <div class="cname">Ажилтны хувь</div>
+        <div class="cdesc">Цалингийн 10% · Сар бүр автоматаар суутгадаг</div>
+      </div>
+      <div class="camt">
+        <div class="cmain" id="cEmp">—</div>
+        <div class="cpct" id="cEmpP">—</div>
+      </div>
+    </div>
+    <div class="crow">
+      <div class="cdot" style="background:#34d48a"></div>
+      <div class="cinfo">
+        <div class="cname">Ажил олгогчийн хувь</div>
+        <div class="cdesc">Тэнцүү хэмжээгээр нэмж оруулдаг</div>
+      </div>
+      <div class="camt">
+        <div class="cmain" id="cEr">—</div>
+        <div class="cpct" id="cErP">—</div>
+      </div>
+    </div>
+    <div class="crow">
+      <div class="cdot" style="background:#f5a623"></div>
+      <div class="cinfo">
+        <div class="cname">Хуримтласан өгөөж</div>
+        <div class="cdesc">Хөрөнгө оруулалтаас олсон ашиг</div>
+      </div>
+      <div class="camt">
+        <div class="cmain pos" id="cGain">—</div>
+        <div class="cpct" id="cGainP">—</div>
+      </div>
+    </div>
+    <div class="stacked" id="stackBar"></div>
+    <div class="stack-legend">
+      <span><i style="background:#4f8ef7"></i><span id="lEmp">—</span></span>
+      <span><i style="background:#34d48a"></i><span id="lEr">—</span></span>
+      <span><i style="background:#f5a623"></i><span id="lGain">—</span></span>
+    </div>
+  </div>
+
+  <!-- Chart + history -->
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Хуримтлалын өсөлт</div>
+      <div class="chart-wrap">
+        <canvas id="lineChart"></canvas>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Сар бүрийн дүн</div>
+      <div class="hist-list" id="histList"></div>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card">
+    <div class="card-title">Дэлгэрэнгүй хүснэгт</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Сар</th>
+            <th class="r">Ажилтан</th>
+            <th class="r">Ажил олгогч</th>
+            <th class="r">Өгөөж</th>
+            <th class="r">Нийт</th>
+          </tr>
+        </thead>
+        <tbody id="tBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// Date
+const now = new Date();
+document.getElementById('topDate').textContent =
+  now.getFullYear()+'.'+(now.getMonth()+1).toString().padStart(2,'0')+'.'+now.getDate().toString().padStart(2,'0');
+
+function fmt(n){ return '₮'+(Math.round(n)||0).toLocaleString('mn-MN'); }
+function pct(v,t){ return t ? ((v/t)*100).toFixed(1)+'%' : '0%'; }
+
+let chartInst = null;
+
+// Drag & drop
+const box = document.getElementById('uploadBox');
+box.addEventListener('dragover', e=>{ e.preventDefault(); box.classList.add('drag'); });
+box.addEventListener('dragleave', ()=>box.classList.remove('drag'));
+box.addEventListener('drop', e=>{ e.preventDefault(); box.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+document.getElementById('fileInput').addEventListener('change', e=>handleFile(e.target.files[0]));
+
+function handleFile(file){
+  if(!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(!['xlsx','xls'].includes(ext)){
+    document.getElementById('errMsg').textContent = 'Зөвхөн .xlsx/.xls файл оруулна уу';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+      parseAndRender(data, file.name);
+    } catch(err) {
+      document.getElementById('errMsg').textContent = 'Файл уншихад алдаа: '+err.message;
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseAndRender(data, filename){
+  let empName='', memberId='';
+  for(let i=0;i<Math.min(6,data.length);i++){
+    const row = data[i];
+    for(let j=0;j<row.length;j++){
+      const v = String(row[j]||'').trim();
+      if(v.includes('Ажилтны нэр') && row[j+1]) empName = String(row[j+1]).trim();
+      if(v.includes('Гишүүний дугаар') && row[j+1]) memberId = String(row[j+1]).trim();
+    }
+  }
+
+  let dataStart=-1, cols={mon:-1,emp:-1,er:-1,gain:-1};
+  for(let i=0;i<data.length;i++){
+    const row = data[i].map(c=>String(c||'').trim());
+    const idx = row.findIndex(c=>c.includes('Он/Сар')||c==='Сар'||c.includes('он/сар'));
+    if(idx>=0){
+      dataStart=i+1;
+      cols.mon  = idx;
+      cols.emp  = row.findIndex(c=>c.includes('Ажилтны'));
+      cols.er   = row.findIndex(c=>c.includes('олгогч'));
+      cols.gain = row.findIndex(c=>c.includes('гөөж')||c.includes('Өгөөж'));
+      break;
+    }
+  }
+  if(dataStart<0){
+    document.getElementById('errMsg').textContent='Файлын формат танигдсангүй. Template ашиглана уу.';
+    return;
+  }
+
+  const rows=[];
+  for(let i=dataStart;i<data.length;i++){
+    const row=data[i];
+    const mon=String(row[cols.mon]||'').trim();
+    const emp=parseFloat(row[cols.emp])||0;
+    const er=parseFloat(row[cols.er])||0;
+    const gain=parseFloat(row[cols.gain])||0;
+    if(!mon||(!emp&&!er&&!gain)) continue;
+    if(mon.toUpperCase().includes('НИЙТ')||mon.toUpperCase().includes('TOTAL')) break;
+    rows.push({mon,emp,er,gain,total:emp+er+gain});
+  }
+  if(!rows.length){
+    document.getElementById('errMsg').textContent='Өгөгдөл олдсонгүй. Файлд дүн оруулсан эсэхийг шалгана уу.';
+    return;
+  }
+
+  const totEmp=rows.reduce((s,r)=>s+r.emp,0);
+  const totEr=rows.reduce((s,r)=>s+r.er,0);
+  const totGain=rows.reduce((s,r)=>s+r.gain,0);
+  const totAll=totEmp+totEr+totGain;
+  const invested=totEmp+totEr;
+  const gainPct=invested?(totGain/invested*100).toFixed(1):0;
+
+  document.getElementById('dName').textContent=empName||filename;
+  document.getElementById('dSub').textContent=(memberId?'Дугаар: '+memberId+' · ':'')+'Нийт '+rows.length+' сарын бүртгэл';
+  document.getElementById('dTotal').textContent=fmt(totAll);
+  document.getElementById('dGain').textContent='+'+fmt(totGain)+' өгөөж (+'+gainPct+'%)';
+  document.getElementById('mEmp').textContent=fmt(totEmp);
+  document.getElementById('mEmpSub').textContent='Дундаж '+fmt(totEmp/rows.length)+'/сар';
+  document.getElementById('mEr').textContent=fmt(totEr);
+  document.getElementById('mErSub').textContent='Дундаж '+fmt(totEr/rows.length)+'/сар';
+  document.getElementById('mGain').textContent='+'+fmt(totGain);
+  document.getElementById('mGainSub').textContent=gainPct+'% өгөөжийн хувь';
+  document.getElementById('mDur').textContent=rows.length+' сар';
+
+  const pE=pct(totEmp,totAll),pR=pct(totEr,totAll),pG=pct(totGain,totAll);
+  document.getElementById('cEmp').textContent=fmt(totEmp);
+  document.getElementById('cEmpP').textContent='Нийт дүнгийн '+pE;
+  document.getElementById('cEr').textContent=fmt(totEr);
+  document.getElementById('cErP').textContent='Нийт дүнгийн '+pR;
+  document.getElementById('cGain').textContent='+'+fmt(totGain);
+  document.getElementById('cGainP').textContent='Нийт дүнгийн '+pG;
+  document.getElementById('lEmp').textContent='Ажилтан '+pE;
+  document.getElementById('lEr').textContent='Ажил олгогч '+pR;
+  document.getElementById('lGain').textContent='Өгөөж '+pG;
+  document.getElementById('stackBar').innerHTML=
+    `<div style="width:${pE};background:#4f8ef7;border-radius:4px 0 0 4px"></div>
+     <div style="width:${pR};background:#34d48a"></div>
+     <div style="width:${pG};background:#f5a623;border-radius:0 4px 4px 0"></div>`;
+
+  const hl=document.getElementById('histList');
+  hl.innerHTML='';
+  [...rows].reverse().forEach(r=>{
+    const gp=(r.emp+r.er)?((r.gain/(r.emp+r.er))*100).toFixed(2):'0.00';
+    hl.innerHTML+=`<div class="hist-row">
+      <span class="hist-label">${r.mon}</span>
+      <div class="hist-vals">
+        <span class="hist-total">${fmt(r.total)}</span>
+        <span class="pos" style="font-size:0.75rem">+${gp}%</span>
+      </div>
+    </div>`;
+  });
+
+  const tb=document.getElementById('tBody');
+  tb.innerHTML='';
+  [...rows].reverse().forEach(r=>{
+    tb.innerHTML+=`<tr>
+      <td style="font-family:'DM Sans',sans-serif;color:var(--text2)">${r.mon}</td>
+      <td class="r">${fmt(r.emp)}</td>
+      <td class="r">${fmt(r.er)}</td>
+      <td class="r" style="color:var(--green)">+${fmt(r.gain)}</td>
+      <td class="r" style="font-weight:600">${fmt(r.total)}</td>
+    </tr>`;
+  });
+
+  let cumT=0,cumI=0;
+  const labels=[],totLine=[],invLine=[];
+  rows.forEach(r=>{
+    cumT+=r.total; cumI+=(r.emp+r.er);
+    labels.push(r.mon);
+    totLine.push(Math.round(cumT));
+    invLine.push(Math.round(cumI));
+  });
+  if(chartInst) chartInst.destroy();
+  chartInst=new Chart(document.getElementById('lineChart'),{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Нийт',data:totLine,borderColor:'#4f8ef7',backgroundColor:'rgba(79,142,247,0.08)',tension:0.4,fill:true,pointRadius:2,borderWidth:2},
+      {label:'Оруулсан',data:invLine,borderColor:'#555a72',backgroundColor:'transparent',tension:0.4,borderDash:[4,3],pointRadius:2,borderWidth:1.5}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{
+        backgroundColor:'#1a1e28',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,
+        titleColor:'#8a8fa8',bodyColor:'#e8eaf0',
+        callbacks:{label:c=>' '+fmt(c.raw)}
+      }},
+      scales:{
+        x:{ticks:{maxRotation:45,font:{size:9},color:'#555a72'},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{callback:v=>'₮'+(v/1000000).toFixed(1)+'M',color:'#555a72',font:{size:9}},grid:{color:'rgba(255,255,255,0.04)'}}
+      }
+    }
+  });
+
+  document.getElementById('uploadScreen').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  window.scrollTo(0,0);
+}
+
+function resetDash(){
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('uploadScreen').style.display='flex';
+  document.getElementById('fileInput').value='';
+  document.getElementById('errMsg').textContent='';
+  if(chartInst){chartInst.destroy();chartInst=null;}
+}
+</script>
+</body>
+</html>
